@@ -78,7 +78,7 @@
   #legend .sw{width:13px; height:13px; border-radius:3px; border:1px solid rgba(0,0,0,.25); flex:0 0 auto}
   #legend .meta{font-size:11px; color:#9a917f; margin-top:7px; border-top:1px solid var(--line); padding-top:6px}
 
-  #zoomctl{right:18px; bottom:18px; display:flex; flex-direction:column; gap:6px}
+  #zoomctl{position:absolute; right:18px; bottom:18px; display:flex; flex-direction:column; gap:6px}
   #zoomctl button{width:34px; height:34px; border:1px solid var(--line); background:var(--panel);
           border-radius:8px; cursor:pointer; font:inherit; font-size:16px; line-height:1; color:var(--ink)}
   #zoomctl button:hover{background:#fff}
@@ -124,6 +124,88 @@
         font-size:12px; color:#6b5c46; margin-bottom:12px; line-height:1.7}
   .src{margin-top:14px; font-size:11px; color:#9a917f; line-height:1.75; border-top:1px solid var(--line); padding-top:9px}
   .btn{background:#fbf9f4}
+
+  /* —— 移动端新增元素（桌面端隐藏） —— */
+  #sheetBar{display:none}
+  #legendBtn{display:none}
+  #toast{position:absolute; left:50%; top:78px; transform:translateX(-50%) translateY(-10px);
+         background:rgba(34,30,25,.9); color:#f6f2e9; padding:8px 15px; border-radius:20px;
+         font-size:12.5px; opacity:0; pointer-events:none; z-index:45; max-width:84%; text-align:center;
+         letter-spacing:.3px; transition:opacity .25s ease, transform .25s ease}
+  #toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+
+  /* ============ 移动端 / 窄屏适配 ============ */
+  @media (max-width:880px){
+    html,body{height:100%; overscroll-behavior:none; -webkit-text-size-adjust:100%}
+    #app{display:block; height:100vh; height:100dvh; width:100vw}
+    #left{height:100%; width:100%}
+    #stage{height:100%}
+    button,.chip,.chip2,.seg button,.bo,#legend .it,#sheetBar,.crumb{touch-action:manipulation;
+            -webkit-tap-highlight-color:rgba(179,64,47,.18)}
+
+    /* 顶部：工具栏 + 文化分区条，横向滚动不换行 */
+    #toolbar{left:8px; right:8px; top:8px; padding:7px 8px; gap:7px; overflow-x:auto; overflow-y:hidden;
+              justify-content:flex-start; max-width:none; -webkit-overflow-scrolling:touch; scrollbar-width:none}
+    #toolbar::-webkit-scrollbar{display:none}
+    #toolbar > *{flex:0 0 auto}
+    .seg{padding:2px}
+    .seg button{font-size:12.5px; padding:6px 10px}
+    .chip{font-size:12.5px; padding:6px 10px}
+    .divider{height:18px}
+
+    #boardbar{left:8px; right:8px; top:58px; transform:none; padding:6px 8px; gap:8px; max-width:none;
+              flex-wrap:nowrap; overflow:hidden; justify-content:flex-start}
+    #boardbar > *{flex:0 0 auto}
+    #boardchips{flex-wrap:nowrap !important; min-width:0; flex:1 1 auto; overflow-x:auto;
+                -webkit-overflow-scrolling:touch; scrollbar-width:none}
+    #boardchips::-webkit-scrollbar{display:none}
+    #boardchips .chip{white-space:nowrap}
+
+    /* 桌面专属元素隐藏，图例改为浮层按需展开 */
+    #title{display:none}
+    #legend{display:none}
+    #legend.m-open{display:block; left:8px; right:62px; bottom:106px; max-width:none; max-height:40vh;
+                    overflow-y:auto; z-index:35; -webkit-overflow-scrolling:touch}
+    #legend .grid{gap:2px 8px}
+
+    /* 缩放控件 + 图例开关 */
+    #zoomctl{right:10px; bottom:56px; gap:8px; z-index:30}
+    #zoomctl button{width:38px; height:38px; font-size:17px}
+    #legendBtn{display:block}
+
+    /* 面包屑 */
+    #status{left:8px; right:66px; bottom:56px; transform:none; padding:7px 12px; font-size:12px;
+            max-width:none; overflow-x:auto; white-space:nowrap; border-radius:20px; z-index:30;
+            -webkit-overflow-scrolling:touch}
+    #status::-webkit-scrollbar{display:none}
+
+    /* 底部抽屉：收起时只露出一条把手 */
+    #right{position:fixed; left:0; right:0; bottom:0; top:auto; width:auto; flex:none; z-index:60;
+           display:flex; flex-direction:column; max-height:58vh;
+           border-left:none; border-top:1px solid var(--line); border-radius:16px 16px 0 0;
+           box-shadow:0 -8px 28px rgba(70,58,38,.22);
+           transform:translateY(calc(100% - 46px));
+           transition:transform .3s cubic-bezier(.22,.9,.28,1);
+           padding-bottom:env(safe-area-inset-bottom)}
+    #right.open{transform:translateY(0)}
+    #sheetBar{display:flex; align-items:center; gap:11px; height:46px; padding:0 14px; flex:0 0 auto;
+              border-bottom:1px solid var(--line); cursor:pointer; user-select:none;
+              -webkit-user-select:none}
+    #sheetBar .grip{width:36px; height:4px; border-radius:3px; background:#d6cdb9; flex:0 0 auto}
+    #sheetBar .st{flex:1 1 auto; font-size:13.5px; font-weight:700; letter-spacing:1px; text-align:left;
+                  white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+    #sheetBar .chev{font-size:11px; color:var(--ink2); flex:0 0 auto}
+    #panel{height:auto; flex:1 1 auto; overflow-y:auto; padding:14px 16px 30px;
+           -webkit-overflow-scrolling:touch}
+    #panel h2{font-size:16px}
+
+    #toast{top:108px}
+  }
+  @media (max-width:880px) and (orientation:landscape){
+    #right{max-height:86vh}
+    #panel{padding-top:12px}
+    #legend.m-open{bottom:100px; max-height:56vh}
+  }
 </style>
 </head>
 <body>
@@ -168,10 +250,20 @@
         <button id="zin">＋</button>
         <button id="zout">－</button>
         <button id="zfit" style="font-size:12px">适</button>
+        <button id="legendBtn" title="图例">例</button>
       </div>
+
+      <div id="toast"></div>
     </div>
   </div>
-  <div id="right"><div id="panel"></div></div>
+  <div id="right">
+    <div id="sheetBar">
+      <span class="grip"></span>
+      <span class="st" id="sheetTitle">河南省 · 文化分区</span>
+      <span class="chev">▲</span>
+    </div>
+    <div id="panel"></div>
+  </div>
 </div>
 
 <script>
@@ -190,6 +282,30 @@ const svg = $("#map");
 const gBoards = el("g", {});
 const gCities = el("g", {});
 const gBoardLbl = el("g", {});
+
+/* ---------- 视口比例自适应 ----------
+   让 viewBox 的宽高比始终等于舞台宽高比：SVG 的 preserveAspectRatio=meet 会完整铺满，
+   平移换算也变成精确的 1:1（省外留白 = 舞台留白，而不是被裁掉的画面）。 */
+const PROV_BBOX = (() => {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const c of DATA.cities) {
+    if (!c.bbox) continue;
+    x0 = Math.min(x0, c.bbox[0]); y0 = Math.min(y0, c.bbox[1]);
+    x1 = Math.max(x1, c.bbox[2]); y1 = Math.max(y1, c.bbox[3]);
+  }
+  return (x0 > x1) ? [0, 0, DATA.view.w, DATA.view.h] : [x0, y0, x1, y1];
+})();
+function fitBox(bbox, pad) {
+  const r = $("#stage").getBoundingClientRect();
+  const ar = (r.height > 4) ? r.width / r.height : 1.6;
+  const bw = Math.max(bbox[2] - bbox[0], 1), bh = Math.max(bbox[3] - bbox[1], 1);
+  let w = bw * (1 + pad), h = bh * (1 + pad);
+  if (w / h < ar) w = h * ar; else h = w / ar;
+  const cx = (bbox[0] + bbox[2]) / 2, cy = (bbox[1] + bbox[3]) / 2;
+  return { x: cx - w / 2, y: cy - h / 2, w, h };
+}
+function syncHome() { state.home = fitBox(PROV_BBOX, 0.05); }
+const isMobile = () => window.matchMedia("(max-width:880px)").matches;
 
 /* ---------- 市级图块（第二级才显示） ---------- */
 DATA.cities.forEach(c => {
@@ -238,11 +354,13 @@ function enterBoard(name) {
   state.board = name; state.sel = null; state.view = "cities";
   zoomToBoard(b);
   update();
+  if (isMobile()) { openSheet(false); toast("已进入 " + b.name + " · 点击城市查看详情"); }
 }
 function backToZones() {
   state.view = "zones"; state.board = null; state.sel = null;
   animateView({ ...state.home });
   update();
+  if (isMobile()) openSheet(false);
 }
 function backToBoard() {
   const b = currentBoard();
@@ -252,12 +370,7 @@ function backToBoard() {
   update();
 }
 function zoomToBoard(b) {
-  const pad = Math.max(b.bbox[2] - b.bbox[0], b.bbox[3] - b.bbox[1]) * 0.14 + 12;
-  const w = Math.max(b.bbox[2] - b.bbox[0] + pad * 2, 70);
-  const h = Math.max(b.bbox[3] - b.bbox[1] + pad * 2, 70);
-  const cx = (b.bbox[0] + b.bbox[2]) / 2, cy = (b.bbox[1] + b.bbox[3]) / 2;
-  const k = Math.max(w / DATA.view.w, h / DATA.view.h);
-  animateView({ x: cx - DATA.view.w * k / 2, y: cy - DATA.view.h * k / 2, w: DATA.view.w * k, h: DATA.view.h * k });
+  animateView(fitBox(b.bbox, 0.14));
 }
 function animateView(target, ms = 620) {
   // 用定时器而非 requestAnimationFrame 驱动：后台标签页/无头环境下 rAF 可能不触发
@@ -355,6 +468,9 @@ function update() {
   });
 
   buildBoardChips(); buildLegend(); buildStatus(); buildPanel();
+  const stt = $("#sheetTitle");
+  if (stt) stt.textContent = state.sel ? state.sel
+    : (b ? b.name + (state.basis === "culture" ? " · " + b.sub : "") : "河南省 · 文化分区");
   $("#sub").textContent = inCities
     ? `${b ? b.name + (state.basis === "culture" ? " · " + b.sub : "") + " · " : ""}${b ? b.cities.length + " 个市级单元" : ""}`
     : "五大文化分区 · 点击任一板块进入市级视图";
@@ -369,7 +485,7 @@ function update() {
 /* ---------- 图例 ---------- */
 function buildLegend() {
   const L = $("#legend");
-  if (state.view === "zones") { L.style.display = "none"; return; }
+  if (state.view === "zones") { L.style.display = "none"; L.classList.remove("m-open"); return; }
   L.style.display = "";
   const b = currentBoard();
   const list = b ? b.cities : DATA.cities.map(c => c.name);
@@ -431,7 +547,7 @@ function buildPanel() {
     P.innerHTML = `
       <h2>${b.name}${state.basis === "culture" ? " · " + b.sub : ""}</h2>
       <div class="tagline">${b.cities.length} 个市级单元 · ${b.cities.map(n => byName[n].short).join(" · ")}</div>
-      <div class="hint">已进入板块视图：地图上出现该分区内各市的轮廓，点击城市即可选中。<br>想回到分区视图：点左上角「← 返回分区图」，点底部面包屑的返回按钮，按 Esc，或点击省外空白处。</div>
+      <div class="hint">已进入板块视图：地图上出现该分区内各市的轮廓，点击城市即可选中。<br>想回到分区视图：点左上角「← 返回分区图」，点底部面包屑的返回按钮，${isMobile() ? "或点击省外空白处。" : "按 Esc，或点击省外空白处。"}</div>
       <div class="card">
         <h3>文化谱系</h3>
         <div class="body">${b.desc}</div>
@@ -456,7 +572,7 @@ function buildPanel() {
   P.innerHTML = `
     <h2>河南省 · 文化分区</h2>
     <div class="tagline">按中原文化五大子文化区划分，与豫中、豫东、豫西、豫南、豫北五大方位板块一一对应。</div>
-    <div class="hint">当前是分区视图：地图只显示各文化分区的轮廓。点击地图上的分区（或右侧条目）进入，即可看到该分区内各市的轮廓，再点城市完成选择。</div>
+    <div class="hint">当前是分区视图：地图只显示各文化分区的轮廓。点击地图上的分区（或右侧条目）进入，即可看到该分区内各市的轮廓，再点城市完成选择。${isMobile() ? "<br>手机端：单指拖动地图，双指缩放，点击城市查看详情。" : ""}</div>
     ${DATA.bases.culture.boards.map(x => `
       <button class="bo" onclick="enterBoard('${x.name}')">
         <span class="t"><i style="background:${x.color}"></i>${x.name} · ${x.sub}</span>
@@ -520,14 +636,17 @@ svg.addEventListener("mousemove", e => {
   const over = e.target.closest(".bord");
   svg.style.cursor = (state.view === "zones" && over) ? "pointer" : "";
 });
-svg.addEventListener("click", e => {
-  const bp = e.target.closest(".bord");
+
+/* 选中逻辑（鼠标点击与触摸点击共用） */
+function pick(target) {
+  if (!target || !target.closest) return;
+  const bp = target.closest(".bord");
   if (bp) {
     if (state.view === "cities" && state.board === bp.dataset.board) backToZones();
     else enterBoard(bp.dataset.board);
     return;
   }
-  const s = e.target.closest(".city");
+  const s = target.closest(".city");
   if (!s) {
     if (state.view === "cities") backToZones();        // 点击省外空白 → 回到分区图
     else if (state.sel) { state.sel = null; update(); }
@@ -540,7 +659,73 @@ svg.addEventListener("click", e => {
   }
   state.sel = state.sel === nm ? null : nm;
   update();
+  if (state.sel) {
+    if (isMobile()) openSheet(true);
+    toast("已选中 " + nm + " · 详见底部面板");
+  }
+}
+let suppressClick = false;
+svg.addEventListener("click", e => {
+  if (suppressClick) { suppressClick = false; return; }
+  pick(e.target);
 });
+
+/* ---------- 触摸：单指拖动 / 双指捏合缩放 / 点击 ---------- */
+let T = null;
+const tDist = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+function svgPointXY(cx, cy) {
+  const p = svg.createSVGPoint(); p.x = cx; p.y = cy;
+  const m = svg.getScreenCTM();
+  return m ? p.matrixTransform(m.inverse()) : { x: 0, y: 0 };
+}
+svg.addEventListener("touchstart", e => {
+  if (e.touches.length === 1) {
+    const t = e.touches[0];
+    T = { mode: "pan", x0: t.clientX, y0: t.clientY, moved: false, t0: Date.now(), vb: { ...state.vb } };
+  } else if (e.touches.length === 2) {
+    const a = e.touches[0], b = e.touches[1];
+    T = { mode: "pinch", d0: tDist(a, b) || 1, moved: true, vb: { ...state.vb } };
+    svg.classList.add("dragging");
+  }
+}, { passive: true });
+svg.addEventListener("touchmove", e => {
+  if (!T) return;
+  e.preventDefault();
+  if (T.mode === "pan" && e.touches.length === 1) {
+    const t = e.touches[0];
+    const dx = t.clientX - T.x0, dy = t.clientY - T.y0;
+    if (!T.moved && Math.hypot(dx, dy) > 7) { T.moved = true; svg.classList.add("dragging"); }
+    if (T.moved && state.view === "cities") {
+      const r = svg.getBoundingClientRect();
+      state.vb.x = T.vb.x - dx * (T.vb.w / r.width);
+      state.vb.y = T.vb.y - dy * (T.vb.h / r.height);
+      applyView();
+    }
+  } else if (T.mode === "pinch" && e.touches.length >= 2) {
+    const a = e.touches[0], b = e.touches[1];
+    const d = tDist(a, b) || 1;
+    const mid = svgPointXY((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
+    zoomAt(mid, T.d0 / d);              // 两指张开(d 变大) → 放大
+    T.d0 = d;
+  }
+}, { passive: false });
+function endTouch(e) {
+  if (!T) return;
+  const wasPan = T.mode === "pan", moved = T.moved, t0 = T.t0;
+  T = null;
+  svg.classList.remove("dragging");
+  if (wasPan && !moved && Date.now() - t0 < 900) {
+    const ch = e.changedTouches && e.changedTouches[0];
+    if (ch) {
+      const hit = document.elementFromPoint(ch.clientX, ch.clientY);
+      suppressClick = true;                       // 避免触摸后再触发一次合成 click
+      setTimeout(() => { suppressClick = false; }, 400);
+      if (hit) pick(hit);
+    }
+  }
+}
+svg.addEventListener("touchend", endTouch);
+svg.addEventListener("touchcancel", () => { T = null; svg.classList.remove("dragging"); });
 
 /* ---------- 拼装 / 拆分 ---------- */
 function applyMode() {
@@ -564,10 +749,7 @@ svg.addEventListener("wheel", e => {
   if (state.view !== "cities") return;
   e.preventDefault();
   const p = svgPoint(e), f = e.deltaY > 0 ? 1.12 : 1 / 1.12;
-  state.vb.x = p.x - (p.x - state.vb.x) * f;
-  state.vb.y = p.y - (p.y - state.vb.y) * f;
-  state.vb.w *= f; state.vb.h *= f;
-  applyView();
+  zoomAt(p, f);
 }, { passive: false });
 let drag = null;
 svg.addEventListener("mousedown", e => { if (state.view !== "cities") return; drag = { x: e.clientX, y: e.clientY, vb: { ...state.vb } }; svg.classList.add("dragging"); });
@@ -579,14 +761,22 @@ window.addEventListener("mousemove", e => {
   state.vb.y = drag.vb.y - (e.clientY - drag.y) * (state.vb.h / r.height);
   applyView();
 });
-function zoomBy(f) {
-  const cx = state.vb.x + state.vb.w / 2, cy = state.vb.y + state.vb.h / 2;
-  const nw = Math.min(DATA.view.w * 1.8, Math.max(DATA.view.w * 0.06, state.vb.w * f));
+function zoomLimits() {
+  const w = state.home.w || DATA.view.w;
+  return { min: w * 0.10, max: w * 2.4 };
+}
+/* 以 SVG 坐标点 p 为中心缩放（滚轮 / 捏合共用） */
+function zoomAt(p, f) {
+  const lim = zoomLimits();
+  const nw = Math.min(lim.max, Math.max(lim.min, state.vb.w * f));
   const k = nw / state.vb.w;
-  state.vb.x = cx - (cx - state.vb.x) * k;
-  state.vb.y = cy - (cy - state.vb.y) * k;
+  state.vb.x = p.x - (p.x - state.vb.x) * k;
+  state.vb.y = p.y - (p.y - state.vb.y) * k;
   state.vb.w = nw; state.vb.h *= k;
   applyView();
+}
+function zoomBy(f) {
+  zoomAt({ x: state.vb.x + state.vb.w / 2, y: state.vb.y + state.vb.h / 2 }, f);
 }
 $("#zin").onclick = () => zoomBy(1 / 1.25);
 $("#zout").onclick = () => zoomBy(1.25);
@@ -610,8 +800,49 @@ $("#resetBtn").onclick = () => {
   update();
 };
 
+/* ---------- 移动端 UI：底部抽屉 / 图例浮层 / 轻提示 ---------- */
+function openSheet(open) {
+  const r = $("#right");
+  if (!r) return;
+  r.classList.toggle("open", !!open);
+  const ch = $("#sheetBar .chev");
+  if (ch) ch.textContent = open ? "▼" : "▲";
+}
+$("#sheetBar").onclick = () => openSheet(!$("#right").classList.contains("open"));
+$("#legendBtn").onclick = () => {
+  const L = $("#legend");
+  const on = !L.classList.contains("m-open");
+  L.classList.toggle("m-open", on);
+  $("#legendBtn").classList.toggle("on", on);
+};
+let toastTimer = null;
+function toast(msg) {
+  const T = $("#toast");
+  if (!T) return;
+  T.textContent = msg;
+  T.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => T.classList.remove("show"), 2400);
+}
+
+/* ---------- 屏幕尺寸变化：重排视图比例 ---------- */
+let rzTimer = null;
+function relayout() {
+  syncHome();
+  if (state.view === "zones") animateView({ ...state.home }, 200);
+  else if (state.board) animateView(fitBox(currentBoard().bbox, 0.14), 200);
+}
+window.addEventListener("resize", () => {
+  clearTimeout(rzTimer);
+  rzTimer = setTimeout(relayout, 160);
+});
+window.addEventListener("orientationchange", () => setTimeout(relayout, 260));
+
 /* ---------- 启动 ---------- */
+syncHome();
+state.vb = { ...state.home };
 applyView(); applyMode(); update();
+if (isMobile()) toast("点击分区进入 · 双指可缩放地图");
 </script>
 </body>
 </html>

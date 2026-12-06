@@ -48,7 +48,10 @@ Run-Native { & git init -q -b $Branch }
 
 $SSHCMD = "ssh -p 443 -o HostName=ssh.github.com -i `"$KEY`" -o StrictHostKeyChecking=accept-new -o IdentitiesOnly=yes -o BatchMode=yes"
 $env:GIT_SSH_COMMAND = $SSHCMD
-Run-Native { & git remote add origin "git@github.com:$User/$Repo.git" }
+# 注意：全局配置里有 url.https://github.com/.insteadOf = git@github.com:，
+#       会把 SSH 远程改写成 HTTPS（而本机 github.com 的 DNS 不可达）。
+#       这里用 ssh:// 完整 URL 形式，绕过该改写规则，直连 ssh.github.com:443。
+Run-Native { & git remote add origin "ssh://git@ssh.github.com:443/$User/$Repo.git" }
 Run-Native { & git fetch origin $Branch }
 if ($LASTEXITCODE -eq 0) {
   Run-Native { & git reset --hard "origin/$Branch" }
