@@ -38,6 +38,26 @@ catch { Write-Error "github 不可达：$($_.Exception.Message)（Watt Toolkit �
 $work = Join-Path $WS 'gh_work'
 if (Test-Path $work) { Remove-Item $work -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $work | Out-Null
+
+# 先建 git 仓库并把远端历史拉下来（若有），再覆盖文件，保证推送是快进而非强推
+Push-Location $work
+Run-Native { & git init -q -b $Branch }
+& git config user.name 'Yezi'
+& git config user.email '2768780032@qq.com'
+& git config core.autocrlf false
+
+$SSHCMD = "ssh -p 443 -o HostName=ssh.github.com -i `"$KEY`" -o StrictHostKeyChecking=accept-new -o IdentitiesOnly=yes -o BatchMode=yes"
+$env:GIT_SSH_COMMAND = $SSHCMD
+Run-Native { & git remote add origin "git@github.com:$User/$Repo.git" }
+Run-Native { & git fetch origin $Branch }
+if ($LASTEXITCODE -eq 0) {
+  Run-Native { & git reset --hard "origin/$Branch" }
+  Run-Native { & git clean -fd }
+  Say "    已基于远端 $Branch 历史继续"
+} else {
+  Say "    远端尚无 $Branch，将创建新分支"
+}
+
 Copy-Item (Join-Path $SITE '*') $work -Recurse -Force
 New-Item -ItemType Directory -Force -Path (Join-Path $work 'src') | Out-Null
 foreach ($f in @('build_model.py','model_simple.html','henan_full.json','deploy_github.ps1')) {
@@ -55,11 +75,6 @@ if ($Domain) {
 Say "[2/6] 工作目录就绪"
 
 # ---------- git 提交 ----------
-Push-Location $work
-Run-Native { & git init -q -b $Branch }
-& git config user.name 'Yezi'
-& git config user.email '2768780032@qq.com'
-& git config core.autocrlf false
 Run-Native { & git add -A }
 Run-Native { & git commit -q -m "河南省文化分区 2D 模型：静态站点 + 生成源码" }
 Say "[3/6] 已提交"
@@ -81,7 +96,6 @@ if ($TOKEN) {
   }
   $b64 = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$TOKEN"))
   Run-Native { & git remote remove origin 2>&1 | Out-Null }
-  Run-Native { & git remote add origin "https://github.com/$User/$Repo.git" }
   Run-Native { & git -c "http.extraheader=Authorization: Basic $b64" push -u origin $Branch }
   if ($LASTEXITCODE -ne 0) { Pop-Location; Write-Error "推送失败" }
 
@@ -105,12 +119,8 @@ if ($TOKEN) {
   # ---------- 路线 A：SSH 推送 ----------
   # 注：Watt Toolkit 会把 github.com:22 / :443 都劫持到本地中继，导致公钥认证失败；
   #     改走 ssh.github.com:443 直连真实 GitHub 服务器（用 HostName 覆盖，不动全局 ssh 配置）
-  $SSHCMD = "ssh -p 443 -o HostName=ssh.github.com -i `"$KEY`" -o StrictHostKeyChecking=accept-new -o IdentitiesOnly=yes -o BatchMode=yes"
   Say "[4/6] SSH 认证检查 (ssh.github.com:443) ..."
-  $env:GIT_SSH_COMMAND = $SSHCMD
   Run-Native { & ssh -p 443 -o HostName=ssh.github.com -i $KEY -o StrictHostKeyChecking=accept-new -o BatchMode=yes -o IdentitiesOnly=yes -T git@github.com 2>&1 | ForEach-Object { Say "    $_" } }
-  Run-Native { & git remote remove origin 2>&1 | Out-Null }
-  Run-Native { & git remote add origin "git@github.com:$User/$Repo.git" }
   Say "[5/6] 推送到 $User/$Repo ..."
   Run-Native { & git push -u origin $Branch }
   if ($LASTEXITCODE -ne 0) { Pop-Location; Write-Error "推送失败：确认仓库已创建、公钥已加入账号" }
