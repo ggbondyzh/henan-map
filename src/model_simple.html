@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>河南省地级行政区划 2D 模型 · 文化分区版</title>
+<style>
+  :root{
+    --paper:#f3f0e8; --ink:#221e19; --ink2:#5f584c; --line:#d2cab8;
+    --accent:#b3402f; --panel:rgba(251,249,244,.96);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;overflow:hidden}
+  body{
+    background:radial-gradient(ellipse at 46% 42%, #fbf9f4 0%, var(--paper) 62%, #e8e3d6 100%);
+    color:var(--ink);
+    font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB","Source Han Sans SC",sans-serif;
+  }
+  #app{display:flex; height:100vh; width:100vw}
+  #left{flex:1 1 auto; display:flex; flex-direction:column; min-width:0; position:relative}
+  #stage{position:relative; flex:1 1 auto; overflow:hidden}
+  svg#map{width:100%; height:100%; display:block; cursor:default; touch-action:none}
+  svg#map.dragging{cursor:grabbing}
+  svg#map.pannable{cursor:grab}
+
+  /* —— 市级图块 —— */
+  .grp{transition:opacity .35s ease, transform .55s cubic-bezier(.22,.9,.28,1)}
+  .outline{fill:none; stroke:#2b2620; stroke-width:3.4; stroke-linejoin:round; stroke-linecap:round}
+  .city{fill-opacity:1; stroke:#2b2620; stroke-width:1.15; stroke-linejoin:round; cursor:pointer;
+        transition:fill .22s ease, filter .12s ease}
+  .city:hover{filter:brightness(1.08) saturate(1.12)}
+  .grp.sel .city{stroke:#17130e; stroke-width:2.6}
+  .grp.sel .outline{stroke-width:4.4}
+  .lbl{font-family:"Songti SC","SimSun","宋体",serif; font-weight:600; fill:#1e1a15;
+       paint-order:stroke; stroke:#f3f0e8; stroke-width:3.4px; stroke-linejoin:round; pointer-events:none;
+       transition:opacity .3s ease}
+  /* —— 板块层 —— */
+  .bord{cursor:pointer; transition:fill-opacity .35s ease, stroke-width .35s ease, stroke-opacity .35s ease}
+  .bord:hover{stroke-width:3.4}
+  .bordlbl{font-family:"Songti SC","SimSun","宋体",serif; font-weight:700; font-size:31px;
+       letter-spacing:4px; paint-order:stroke; stroke:#f3f0e8; stroke-width:5px; stroke-linejoin:round;
+       pointer-events:none}
+  .bordsub{font-family:"Songti SC","SimSun","宋体",serif; font-weight:600; font-size:15px;
+       letter-spacing:2px; paint-order:stroke; stroke:#f3f0e8; stroke-width:3.6px; stroke-linejoin:round;
+       pointer-events:none}
+  .bordlbl,.bordsub{transition:opacity .3s ease}
+
+  /* —— 控件 —— */
+  .box{position:absolute; background:var(--panel); border:1px solid var(--line);
+       border-radius:11px; box-shadow:0 4px 16px rgba(70,58,38,.16)}
+  #toolbar{left:18px; top:18px; padding:9px 11px; display:flex; gap:9px; align-items:center}
+  #boardbar{left:50%; top:18px; transform:translateX(-50%); padding:9px 12px; display:flex;
+            gap:9px; align-items:center; max-width:min(880px,66vw); flex-wrap:wrap; justify-content:center}
+  .seg{display:flex; background:#e7e2d6; border-radius:8px; padding:3px; gap:2px}
+  .seg button{border:0; background:transparent; font:inherit; font-size:13px; padding:6px 13px;
+              border-radius:6px; cursor:pointer; color:var(--ink2); letter-spacing:.4px; white-space:nowrap}
+  .seg button.on{background:#fbf9f4; color:var(--ink); font-weight:700; box-shadow:0 1px 3px rgba(0,0,0,.14)}
+  .chip{border:1px solid var(--line); background:#fbf9f4; border-radius:20px; font:inherit; font-size:13px;
+        padding:6px 11px; cursor:pointer; display:flex; align-items:center; gap:6px; color:var(--ink2);
+        transition:background .2s ease, color .2s ease}
+  .chip:hover{background:#fff; color:var(--ink)}
+  .chip.on{color:#fff; font-weight:700}
+  .chip .dot{width:10px; height:10px; border-radius:50%; border:1px solid rgba(0,0,0,.25)}
+  .chip.on .dot{border-color:rgba(255,255,255,.7)}
+  .divider{width:1px; height:22px; background:var(--line)}
+  .basis-lbl{font-size:12px; color:var(--ink2); white-space:nowrap}
+
+  #title{right:18px; top:18px; padding:11px 16px; text-align:right; pointer-events:none}
+  #title h1{margin:0; font-size:16px; letter-spacing:2.5px; font-weight:700}
+  #title p{margin:4px 0 0; font-size:11.5px; color:var(--ink2); letter-spacing:.5px}
+
+  #legend{left:18px; bottom:18px; padding:10px 13px; max-width:min(400px,40vw)}
+  #legend .grid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:3px 14px}
+  #legend .it{display:flex; align-items:center; gap:7px; font-size:12.5px; cursor:pointer;
+              padding:2px 4px; border-radius:5px; color:var(--ink2)}
+  #legend .it:hover{background:#f0ebe0; color:var(--ink)}
+  #legend .it.on{background:#efe7d3; color:var(--ink); font-weight:700}
+  #legend .sw{width:13px; height:13px; border-radius:3px; border:1px solid rgba(0,0,0,.25); flex:0 0 auto}
+  #legend .meta{font-size:11px; color:#9a917f; margin-top:7px; border-top:1px solid var(--line); padding-top:6px}
+
+  #zoomctl{right:18px; bottom:18px; display:flex; flex-direction:column; gap:6px}
+  #zoomctl button{width:34px; height:34px; border:1px solid var(--line); background:var(--panel);
+          border-radius:8px; cursor:pointer; font:inherit; font-size:16px; line-height:1; color:var(--ink)}
+  #zoomctl button:hover{background:#fff}
+
+  #status{left:50%; bottom:22px; transform:translateX(-50%); padding:9px 16px; font-size:13px;
+          display:none; align-items:center; gap:10px; border-radius:30px}
+  #status .crumb{color:var(--ink2); cursor:pointer}
+  #status .crumb:hover{color:var(--accent)}
+  #status .crumb.back{background:#efe9dc; border:1px solid var(--line); border-radius:16px;
+          padding:4px 13px; color:var(--ink); font-weight:700}
+  #status .crumb.back:hover{background:#fff; border-color:var(--ink2); color:var(--accent)}
+  #status .nm{font-weight:700; letter-spacing:1.5px}
+  #status .sep{color:#c0b6a2}
+
+  /* —— 右侧文化面板 —— */
+  #right{flex:0 0 340px; border-left:1px solid var(--line); background:#fbf9f4; overflow:hidden}
+  #panel{height:100%; overflow-y:auto; padding:18px 20px 30px}
+  #panel h2{margin:0 0 4px; font-size:18px; letter-spacing:1.5px}
+  #panel .tagline{font-size:12px; color:var(--ink2); margin-bottom:14px; line-height:1.6}
+  .card{border:1px solid var(--line); border-radius:10px; padding:12px 13px; margin-bottom:11px; background:#fff}
+  .card h3{margin:0 0 8px; font-size:12.5px; letter-spacing:1.5px; color:var(--ink2); font-weight:700}
+  .kv{display:flex; justify-content:space-between; gap:12px; font-size:12.5px; padding:5px 0;
+      border-bottom:1px dashed #e9e3d6; line-height:1.6}
+  .kv:last-child{border-bottom:0}
+  .kv .k{color:var(--ink2); flex:0 0 auto}
+  .kv .v{text-align:right; font-weight:600; max-width:62%}
+  .body{font-size:12.5px; line-height:1.8; color:#4a443b}
+  .tags{font-size:12.5px; line-height:1.9; color:#4a443b}
+  .chips{display:flex; flex-wrap:wrap; gap:6px}
+  .chip2{font-size:12px; border:1px solid var(--line); border-radius:20px; padding:4px 10px;
+        background:#f6f2e7; cursor:pointer; display:flex; align-items:center; gap:6px}
+  .chip2:hover{background:#fff; border-color:var(--ink2)}
+  .chip2.on{background:#efe7d3; font-weight:700; border-color:#c9bda3}
+  .chip2 .sw{width:10px; height:10px; border-radius:3px; border:1px solid rgba(0,0,0,.25)}
+  .bo{width:100%; text-align:left; border:1px solid var(--line); border-radius:10px; padding:10px 12px;
+      margin-bottom:9px; background:#fff; cursor:pointer; font:inherit; transition:box-shadow .18s, transform .18s}
+  .bo:hover{box-shadow:0 4px 12px rgba(70,58,38,.18); transform:translateY(-1px)}
+  .bo .t{display:flex; align-items:center; gap:8px; font-size:14px; font-weight:700; letter-spacing:1px}
+  .bo .t i{width:11px; height:11px; border-radius:50%; display:inline-block}
+  .bo .s{font-size:11.5px; color:var(--ink2); margin-top:5px; line-height:1.6; display:block}
+  .muted{color:#8a8171; font-size:11.5px; line-height:1.7}
+  .hint{border-left:3px solid var(--accent); background:#fdf6ec; padding:8px 11px; border-radius:0 8px 8px 0;
+        font-size:12px; color:#6b5c46; margin-bottom:12px; line-height:1.7}
+  .src{margin-top:14px; font-size:11px; color:#9a917f; line-height:1.75; border-top:1px solid var(--line); padding-top:9px}
+  .btn{background:#fbf9f4}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="left">
+    <div id="stage">
+      <svg id="map" xmlns="http://www.w3.org/2000/svg"></svg>
+
+      <div class="box" id="toolbar">
+        <button class="btn" id="backBtn" style="display:none">← 返回分区图</button>
+        <div class="seg" id="mode">
+          <button data-mode="join" class="on" title="拼接成图">拼接</button>
+          <button data-mode="split" title="拆分图块">拆分</button>
+        </div>
+        <div class="divider"></div>
+        <button class="btn on" id="labelBtn">标注</button>
+        <button class="btn" id="resetBtn">复位</button>
+      </div>
+
+      <div class="box" id="boardbar">
+        <span class="basis-lbl">文化分区</span>
+        <div id="boardchips" style="display:flex; gap:6px; flex-wrap:wrap"></div>
+      </div>
+
+      <div class="box" id="title">
+        <h1>河南省地级行政区划 2D 模型</h1>
+        <p id="sub">18 个市级图块 · 板块 → 城市 两级嵌套</p>
+      </div>
+
+      <div class="box" id="legend"></div>
+
+      <div class="box" id="status">
+        <span class="crumb back" id="crProvince">← 返回分区图</span>
+        <span class="sep" id="sep1">›</span>
+        <span class="crumb" id="crBoard"></span>
+        <span class="sep" id="sep2" style="display:none">›</span>
+        <span class="nm" id="crCity"></span>
+        <span class="x" id="statusClear" style="cursor:pointer;color:#8a8171;font-size:15px">✕</span>
+      </div>
+
+      <div id="zoomctl">
+        <button id="zin">＋</button>
+        <button id="zout">－</button>
+        <button id="zfit" style="font-size:12px">适</button>
+      </div>
+    </div>
+  </div>
+  <div id="right"><div id="panel"></div></div>
+</div>
+
+<script>
+const DATA = /*__DATA__*/;
+const SVGNS = "http://www.w3.org/2000/svg";
+const $ = s => document.querySelector(s);
+const el = (t, a) => { const e = document.createElementNS(SVGNS, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+const byName = Object.fromEntries(DATA.cities.map(c => [c.name, c]));
+
+const state = {
+  basis: "culture", view: "zones", board: null, sel: null, mode: "join", labels: true,
+  vb: { x: 0, y: 0, w: DATA.view.w, h: DATA.view.h },
+  home: { x: 0, y: 0, w: DATA.view.w, h: DATA.view.h }
+};
+const svg = $("#map");
+const gBoards = el("g", {});
+const gCities = el("g", {});
+const gBoardLbl = el("g", {});
+
+/* ---------- 市级图块（第二级才显示） ---------- */
+DATA.cities.forEach(c => {
+  c.g = el("g", { class: "grp", "data-name": c.name });
+  c.g.appendChild(el("path", { d: c.path, class: "outline" }));
+  c.p = el("path", { d: c.path, class: "city", fill: c.color, "data-name": c.name });
+  c.g.appendChild(c.p);
+  c.t = el("text", { class: "lbl", x: c.lx, y: c.ly, "text-anchor": "middle", "font-size": c.fs });
+  c.t.textContent = c.short;
+  c.g.appendChild(c.t);
+  gCities.appendChild(c.g);
+});
+
+/* ---------- 板块轮廓（第一级就显示） ---------- */
+Object.entries(DATA.bases).forEach(([bk, base]) => {
+  base.boards.forEach(b => {
+    b._path = el("path", { d: b.outline, class: "bord", fill: b.color, "fill-opacity": "0.22",
+                           stroke: b.color, "stroke-width": "2.2", "data-board": b.name, "data-basis": bk });
+    gBoards.appendChild(b._path);
+    b._lbl = el("text", { class: "bordlbl", x: b.lx, y: b.ly, "text-anchor": "middle", fill: b.color });
+    b._lbl.textContent = b.short;
+    b._sub = el("text", { class: "bordsub", x: b.lx, y: b.ly + 25, "text-anchor": "middle", fill: b.color });
+    b._sub.textContent = bk === "culture" ? b.sub : "";
+    gBoardLbl.appendChild(b._lbl); gBoardLbl.appendChild(b._sub);
+  });
+});
+svg.appendChild(gBoards);
+svg.appendChild(gCities);
+svg.appendChild(gBoardLbl);
+
+/* ---------- 状态访问 ---------- */
+function boards() { return DATA.bases[state.basis].boards; }
+function currentBoard() { return boards().find(b => b.name === state.board) || null; }
+function boardOfCity(name) {
+  for (const bk of Object.keys(DATA.bases)) {
+    const b = DATA.bases[bk].boards.find(x => x.cities.includes(name));
+    if (b) return bk + "|" + b.name;
+  }
+  return null;
+}
+
+/* ---------- 视图切换 ---------- */
+function enterBoard(name) {
+  const b = boards().find(x => x.name === name);
+  if (!b) return;
+  state.board = name; state.sel = null; state.view = "cities";
+  zoomToBoard(b);
+  update();
+}
+function backToZones() {
+  state.view = "zones"; state.board = null; state.sel = null;
+  animateView({ ...state.home });
+  update();
+}
+function backToBoard() {
+  const b = currentBoard();
+  if (!b) { backToZones(); return; }
+  state.sel = null; state.view = "cities";
+  zoomToBoard(b);
+  update();
+}
+function zoomToBoard(b) {
+  const pad = Math.max(b.bbox[2] - b.bbox[0], b.bbox[3] - b.bbox[1]) * 0.14 + 12;
+  const w = Math.max(b.bbox[2] - b.bbox[0] + pad * 2, 70);
+  const h = Math.max(b.bbox[3] - b.bbox[1] + pad * 2, 70);
+  const cx = (b.bbox[0] + b.bbox[2]) / 2, cy = (b.bbox[1] + b.bbox[3]) / 2;
+  const k = Math.max(w / DATA.view.w, h / DATA.view.h);
+  animateView({ x: cx - DATA.view.w * k / 2, y: cy - DATA.view.h * k / 2, w: DATA.view.w * k, h: DATA.view.h * k });
+}
+function animateView(target, ms = 620) {
+  // 用定时器而非 requestAnimationFrame 驱动：后台标签页/无头环境下 rAF 可能不触发
+  const start = { ...state.vb }, t0 = Date.now();
+  if (state._anim) clearInterval(state._anim);
+  state._anim = setInterval(() => {
+    const k = Math.min(1, (Date.now() - t0) / ms);
+    const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    state.vb.x = start.x + (target.x - start.x) * e;
+    state.vb.y = start.y + (target.y - start.y) * e;
+    state.vb.w = start.w + (target.w - start.w) * e;
+    state.vb.h = start.h + (target.h - start.h) * e;
+    applyView();
+    if (k >= 1) clearInterval(state._anim);
+  }, 16);
+}
+
+/* ---------- 板块选择条 ---------- */
+function buildBoardChips() {
+  const box = $("#boardchips");
+  box.innerHTML = "";
+  const all = document.createElement("button");
+  const allOn = state.view === "zones";
+  all.className = "chip" + (allOn ? " on" : "");
+  all.style.background = allOn ? "#6b6459" : "";
+  all.innerHTML = `<span class="dot" style="background:#c9c0ac"></span>分区总图`;
+  all.onclick = () => backToZones();
+  box.appendChild(all);
+  boards().forEach(b => {
+    const c = document.createElement("button");
+    const on = state.board === b.name;
+    c.className = "chip" + (on ? " on" : "");
+    c.innerHTML = `<span class="dot" style="background:${b.color}"></span>${b.short}`;
+    if (on) c.style.background = b.color;
+    c.onclick = () => (state.view === "cities" && on) ? backToZones() : enterBoard(b.name);
+    box.appendChild(c);
+  });
+}
+
+/* ---------- 样式刷新 ---------- */
+function update() {
+  const b = currentBoard();
+  const inCities = state.view === "cities";
+
+  // 分区视图下城市层完全让出鼠标事件，否则隐形市界会挡住分区轮廓的点击
+  gCities.setAttribute("pointer-events", inCities ? "auto" : "none");
+
+  DATA.cities.forEach(c => {
+    let op = 0;                                  // 第一级：城市完全不显示
+    if (inCities) {
+      // 第二级：只有当前板块展开到市级，其余板块保持分区图形态（不露市界）
+      op = (b && b.cities.includes(c.name)) ? 1 : 0;
+      if (state.sel && c.name !== state.sel && op === 1) op = 0.42;
+    }
+    c.g.setAttribute("opacity", op);
+    // 其他板块在第二级仍以分区形态呈现，不接受点击（由分区轮廓接管）
+    c.g.setAttribute("pointer-events", (inCities && b && b.cities.includes(c.name)) ? "auto" : "none");
+    c.g.classList.toggle("sel", c.name === state.sel);
+    const showLbl = state.labels && inCities && (!b || b.cities.includes(c.name));
+    c.t.style.opacity = showLbl ? 1 : 0;
+  });
+
+  Object.entries(DATA.bases).forEach(([bk, base]) => {
+    base.boards.forEach(bb => {
+      if (bk !== state.basis) {                  // 只显示当前口径的板块
+        bb._path.style.display = "none";
+        bb._lbl.style.opacity = 0;
+        bb._sub.style.opacity = 0;
+        return;
+      }
+      const on = bb.name === state.board;
+      if (!inCities) {                            // 第一级：全部板块轮廓 + 板块名
+        bb._path.style.display = "";
+        bb._path.setAttribute("fill-opacity", "0.22");
+        bb._path.setAttribute("stroke-width", "2.4");
+        bb._path.setAttribute("stroke-opacity", "0.9");
+        bb._lbl.style.opacity = state.labels ? 1 : 0;
+        bb._sub.style.opacity = (state.labels && bb._sub.textContent) ? 1 : 0;
+      } else if (on) {                           // 第二级：当前板块展开到市级
+        bb._path.style.display = "";
+        bb._path.setAttribute("fill-opacity", "0.06");
+        bb._path.setAttribute("stroke-width", "9");
+        bb._path.setAttribute("stroke-opacity", "0.85");
+        bb._lbl.style.opacity = 0;
+        bb._sub.style.opacity = 0;
+      } else {                                   // 其他板块：维持分区图形态
+        bb._path.style.display = "";
+        bb._path.setAttribute("fill-opacity", "0.22");
+        bb._path.setAttribute("stroke-width", "2.4");
+        bb._path.setAttribute("stroke-opacity", "0.9");
+        bb._lbl.style.opacity = state.labels ? 1 : 0;
+        bb._sub.style.opacity = (state.labels && bb._sub.textContent) ? 1 : 0;
+      }
+    });
+  });
+
+  buildBoardChips(); buildLegend(); buildStatus(); buildPanel();
+  $("#sub").textContent = inCities
+    ? `${b ? b.name + (state.basis === "culture" ? " · " + b.sub : "") + " · " : ""}${b ? b.cities.length + " 个市级单元" : ""}`
+    : "五大文化分区 · 点击任一板块进入市级视图";
+  document.querySelectorAll("#mode button").forEach(x => {
+    x.disabled = !inCities;
+    x.style.opacity = inCities ? "" : ".45";
+  });
+  $("#backBtn").style.display = inCities ? "" : "none";
+  svg.classList.toggle("pannable", inCities);
+}
+
+/* ---------- 图例 ---------- */
+function buildLegend() {
+  const L = $("#legend");
+  if (state.view === "zones") { L.style.display = "none"; return; }
+  L.style.display = "";
+  const b = currentBoard();
+  const list = b ? b.cities : DATA.cities.map(c => c.name);
+  let html = `<div class="grid">`;
+  list.forEach(nm => {
+    const c = byName[nm];
+    html += `<div class="it${state.sel === nm ? " on" : ""}" data-name="${nm}">
+      <span class="sw" style="background:${c.color}"></span>${c.short}</div>`;
+  });
+  html += `</div><div class="meta">${b ? b.name : "河南省"}｜口径：${DATA.bases[state.basis].name}</div>`;
+  L.innerHTML = html;
+  L.querySelectorAll(".it").forEach(it => it.onclick = () => {
+    const nm = it.dataset.name;
+    if (state.board && !currentBoard().cities.includes(nm)) {
+      const bo = boardOfCity(nm);
+      if (bo) { const [bk, bname] = bo.split("|"); state.basis = bk; state.board = bname; }
+    }
+    state.sel = state.sel === nm ? null : nm;
+    update();
+  });
+}
+
+/* ---------- 右侧文化面板 ---------- */
+function buildPanel() {
+  const P = $("#panel");
+  const b = currentBoard();
+  const city = state.sel ? byName[state.sel] : null;
+
+  if (city) {
+    const cb = DATA.bases.culture.boards.find(x => x.cities.includes(city.name));
+    P.innerHTML = `
+      <h2>${city.name}</h2>
+      <div class="tagline">行政区划代码 ${city.code}</div>
+      <div class="card">
+        <h3>文化坐标</h3>
+        <div class="tags">${city.cult}</div>
+      </div>
+      <div class="card">
+        <h3>所属文化板块</h3>
+        <div class="kv"><span class="k">方位板块</span><span class="v">${cb.name}</span></div>
+        <div class="kv"><span class="k">子文化区</span><span class="v">${cb.sub}</span></div>
+        <div class="kv"><span class="k">核心符号</span><span class="v" style="font-weight:400">${cb.symbol}</span></div>
+        <div class="kv"><span class="k">方言</span><span class="v" style="font-weight:400">${cb.dialect}</span></div>
+      </div>
+      <div class="card">
+        <h3>${cb.name} · ${cb.sub}</h3>
+        <div class="body">${cb.desc}</div>
+      </div>
+      <div class="card">
+        <h3>同板块城市</h3>
+        <div class="chips">${cb.cities.map(n => cityChip(n)).join("")}</div>
+      </div>
+      ${srcNote()}`;
+    bindChips(P);
+    return;
+  }
+
+  if (b) {
+    P.innerHTML = `
+      <h2>${b.name}${state.basis === "culture" ? " · " + b.sub : ""}</h2>
+      <div class="tagline">${b.cities.length} 个市级单元 · ${b.cities.map(n => byName[n].short).join(" · ")}</div>
+      <div class="hint">已进入板块视图：地图上出现该分区内各市的轮廓，点击城市即可选中。<br>想回到分区视图：点左上角「← 返回分区图」，点底部面包屑的返回按钮，按 Esc，或点击省外空白处。</div>
+      <div class="card">
+        <h3>文化谱系</h3>
+        <div class="body">${b.desc}</div>
+      </div>
+      <div class="card">
+        <h3>核心符号</h3>
+        <div class="tags">${b.symbol}</div>
+      </div>
+      <div class="card">
+        <h3>方言</h3>
+        <div class="body">${b.dialect}</div>
+      </div>
+      <div class="card">
+        <h3>成员城市（点击查看文化坐标）</h3>
+        <div class="chips">${b.cities.map(n => cityChip(n)).join("")}</div>
+      </div>
+      ${srcNote()}`;
+    bindChips(P);
+    return;
+  }
+
+  P.innerHTML = `
+    <h2>河南省 · 文化分区</h2>
+    <div class="tagline">按中原文化五大子文化区划分，与豫中、豫东、豫西、豫南、豫北五大方位板块一一对应。</div>
+    <div class="hint">当前是分区视图：地图只显示各文化分区的轮廓。点击地图上的分区（或右侧条目）进入，即可看到该分区内各市的轮廓，再点城市完成选择。</div>
+    ${DATA.bases.culture.boards.map(x => `
+      <button class="bo" onclick="enterBoard('${x.name}')">
+        <span class="t"><i style="background:${x.color}"></i>${x.name} · ${x.sub}</span>
+        <span class="s">${x.symbol}<br>${x.cities.map(n => byName[n].short).join("、")}</span>
+      </button>`).join("")}
+    ${srcNote()}`;
+  bindChips(P);
+}
+function cityChip(n) {
+  const c = byName[n];
+  return `<span class="chip2${state.sel === n ? " on" : ""}" data-city="${n}"><span class="sw" style="background:${c.color}"></span>${c.short}</span>`;
+}
+function bindChips(P) {
+  P.querySelectorAll(".chip2[data-city]").forEach(el2 => {
+    el2.onclick = () => {
+      const nm = el2.dataset.city;
+      if (state.board && !currentBoard().cities.includes(nm)) {
+        const bo = boardOfCity(nm);
+        if (bo) { const [bk, bname] = bo.split("|"); state.basis = bk; state.board = bname; }
+      }
+      state.sel = state.sel === nm ? null : nm;
+      update();
+    };
+  });
+}
+function srcNote() {
+  return `<div class="src">
+    边界数据：DataV.GeoAtlas 河南省行政区划 GeoJSON（WGS84）。<br>
+    配色：由所给河南地图扫描件逐市取色还原。<br>
+    文化分区依据：中原文化五大子文化区——河洛、天中、黄淮、楚、河内，与豫中、豫东、豫西、豫南、豫北五大方位板块一一对应。
+  </div>`;
+}
+
+/* ---------- 面包屑 ---------- */
+function buildStatus() {
+  const st = $("#status"), b = currentBoard();
+  const has = state.view === "cities";
+  if (!has) { st.style.display = "none"; return; }
+  st.style.display = "flex";
+  $("#sep1").style.display = b ? "" : "none";
+  $("#crBoard").style.display = b ? "" : "none";
+  $("#sep2").style.display = (b && state.sel) ? "" : "none";
+  if (b) $("#crBoard").textContent = b.name;
+  if (state.sel) { $("#crCity").textContent = state.sel; $("#crCity").style.display = ""; }
+  else $("#crCity").style.display = "none";
+}
+$("#crProvince").onclick = () => backToZones();
+$("#crBoard").onclick = () => backToBoard();
+$("#backBtn").onclick = () => backToZones();
+$("#statusClear").onclick = () => { state.sel = null; update(); };
+
+/* ---------- 键盘：ESC 逐级返回 ---------- */
+window.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (state.sel) { state.sel = null; update(); }
+  else if (state.view === "cities") { backToZones(); }
+});
+
+/* ---------- 地图交互 ---------- */
+svg.addEventListener("mousemove", e => {
+  const over = e.target.closest(".bord");
+  svg.style.cursor = (state.view === "zones" && over) ? "pointer" : "";
+});
+svg.addEventListener("click", e => {
+  const bp = e.target.closest(".bord");
+  if (bp) {
+    if (state.view === "cities" && state.board === bp.dataset.board) backToZones();
+    else enterBoard(bp.dataset.board);
+    return;
+  }
+  const s = e.target.closest(".city");
+  if (!s) {
+    if (state.view === "cities") backToZones();        // 点击省外空白 → 回到分区图
+    else if (state.sel) { state.sel = null; update(); }
+    return;
+  }
+  const nm = s.dataset.name;
+  if (state.board && !currentBoard().cities.includes(nm)) {
+    const bo = boardOfCity(nm);
+    if (bo) { const [bk, bname] = bo.split("|"); state.basis = bk; state.board = bname; }
+  }
+  state.sel = state.sel === nm ? null : nm;
+  update();
+});
+
+/* ---------- 拼装 / 拆分 ---------- */
+function applyMode() {
+  const joined = state.mode === "join";
+  const pcx = DATA.view.w / 2, pcy = DATA.view.h / 2;
+  DATA.cities.forEach(c => {
+    if (joined) { c.g.removeAttribute("transform"); return; }
+    const dx = c.cx - pcx, dy = c.cy - pcy, d = Math.hypot(dx, dy) || 1;
+    const push = 16 + d * 0.055;
+    c.g.setAttribute("transform", `translate(${(dx / d * push).toFixed(1)} ${(dy / d * push).toFixed(1)})`);
+  });
+}
+
+/* ---------- 缩放 / 平移 ---------- */
+function applyView() { svg.setAttribute("viewBox", `${state.vb.x} ${state.vb.y} ${state.vb.w} ${state.vb.h}`); }
+function svgPoint(evt) {
+  const p = svg.createSVGPoint(); p.x = evt.clientX; p.y = evt.clientY;
+  return p.matrixTransform(svg.getScreenCTM().inverse());
+}
+svg.addEventListener("wheel", e => {
+  if (state.view !== "cities") return;
+  e.preventDefault();
+  const p = svgPoint(e), f = e.deltaY > 0 ? 1.12 : 1 / 1.12;
+  state.vb.x = p.x - (p.x - state.vb.x) * f;
+  state.vb.y = p.y - (p.y - state.vb.y) * f;
+  state.vb.w *= f; state.vb.h *= f;
+  applyView();
+}, { passive: false });
+let drag = null;
+svg.addEventListener("mousedown", e => { if (state.view !== "cities") return; drag = { x: e.clientX, y: e.clientY, vb: { ...state.vb } }; svg.classList.add("dragging"); });
+window.addEventListener("mouseup", () => { drag = null; svg.classList.remove("dragging"); });
+window.addEventListener("mousemove", e => {
+  if (!drag) return;
+  const r = svg.getBoundingClientRect();
+  state.vb.x = drag.vb.x - (e.clientX - drag.x) * (state.vb.w / r.width);
+  state.vb.y = drag.vb.y - (e.clientY - drag.y) * (state.vb.h / r.height);
+  applyView();
+});
+function zoomBy(f) {
+  const cx = state.vb.x + state.vb.w / 2, cy = state.vb.y + state.vb.h / 2;
+  const nw = Math.min(DATA.view.w * 1.8, Math.max(DATA.view.w * 0.06, state.vb.w * f));
+  const k = nw / state.vb.w;
+  state.vb.x = cx - (cx - state.vb.x) * k;
+  state.vb.y = cy - (cy - state.vb.y) * k;
+  state.vb.w = nw; state.vb.h *= k;
+  applyView();
+}
+$("#zin").onclick = () => zoomBy(1 / 1.25);
+$("#zout").onclick = () => zoomBy(1.25);
+$("#zfit").onclick = () => { state.view === "cities" && currentBoard() ? zoomToBoard(currentBoard()) : animateView({ ...state.home }); };
+
+/* ---------- 顶部控件 ---------- */
+document.querySelectorAll("#mode button").forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll("#mode button").forEach(x => x.classList.remove("on"));
+    b.classList.add("on"); state.mode = b.dataset.mode; applyMode();
+  };
+});
+$("#labelBtn").onclick = () => {
+  state.labels = !state.labels;
+  $("#labelBtn").classList.toggle("on", state.labels);
+  update();
+};
+$("#resetBtn").onclick = () => {
+  state.sel = null; state.board = null; state.view = "zones";
+  animateView({ ...state.home });
+  update();
+};
+
+/* ---------- 启动 ---------- */
+applyView(); applyMode(); update();
+</script>
+</body>
+</html>
